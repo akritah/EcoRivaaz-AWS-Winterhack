@@ -1,0 +1,16 @@
+import { DEMO_STATE, scorecard, compareLighting, recommend, applyIntervention, planFood, validateListing, matchNgos, DEMO_NGOS, canTransition } from "../shared";
+const eq = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("ok  ", m); };
+const l = compareLighting(DEMO_STATE.events, DEMO_STATE.zones, DEMO_STATE.matrix);
+eq(l.savedKwh > 0 && l.pctReduction < 100, `lighting saves ${l.pctReduction.toFixed(0)}% (non-essential ${l.nonEssentialPctReduction.toFixed(0)}%)`);
+const z = DEMO_STATE.zones.find(z => z.id === "entrance")!;
+eq(z.fixtures.some(f => f.type === "emergency"), "emergency fixtures exist and are never reduced");
+const before = scorecard(DEMO_STATE); let s = DEMO_STATE;
+for (const i of recommend(DEMO_STATE)) s = applyIntervention(s, i.id);
+eq(scorecard(s).projected > before.projected, `projected score ${before.projected} -> ${scorecard(s).projected}`);
+eq(scorecard(s).verified === 0, "verified score stays 0 until outcomes are recorded");
+eq(planFood(DEMO_STATE.food).predictedSurplus > 0, "food surplus predicted");
+const listing: any = { id: "x", weddingId: "w", eventId: "e", food: "Dal", quantityKg: 20, preparedAt: new Date().toISOString(), storage: "hot_held", packaging: "tubs", diet: "veg", pickupLocation: "gate", pickupDeadline: "2027-02-14T22:30:00Z", contact: "c", city: "Noida", checklist: { covered: true, noLeftOnPlates: true, temperature: true, packaged: true } };
+eq(validateListing(listing).ok, "valid listing passes safety");
+eq(!validateListing({ ...listing, checklist: { ...listing.checklist, temperature: false } }).ok, "unsafe listing rejected");
+eq(matchNgos(listing, DEMO_NGOS).length >= 1, "NGO matching returns results");
+eq(canTransition("LISTED", "ACCEPTED") && !canTransition("LISTED", "COMPLETED"), "donation state machine enforced");

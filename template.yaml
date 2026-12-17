@@ -1,0 +1,265 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: EcoRiwaaz serverless backend (API Gateway, Lambda, DynamoDB, S3, SNS, Cognito, EventBridge, CloudWatch)
+
+Parameters:
+  Stage: { Type: String, Default: dev, AllowedValues: [dev, prod] }
+  AllowedOrigin: { Type: String, Default: "*", Description: "Set to your Amplify URL in production" }
+  EnableAuth: { Type: String, Default: "false", AllowedValues: ["true", "false"], Description: "false = labelled demo mode (open API)" }
+  NotifyEmail: { Type: String, Default: "", Description: "Optional email subscribed to the SNS topic" }
+  BedrockModelId: { Type: String, Default: "", Description: "Optional. Empty = deterministic assistant only" }
+  BudgetEmail: { Type: String, Default: "", Description: "Optional. Creates a monthly budget alert" }
+  MonthlyBudgetUsd: { Type: Number, Default: 5 }
+
+Conditions:
+  UseAuth: !Equals [!Ref EnableAuth, "true"]
+  HasEmail: !Not [!Equals [!Ref NotifyEmail, ""]]
+  HasBedrock: !Not [!Equals [!Ref BedrockModelId, ""]]
+  HasBudget: !Not [!Equals [!Ref BudgetEmail, ""]]
+  IsProd: !Equals [!Ref Stage, prod]
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 15
+    Tracing: PassThrough
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Table
+        BUCKET_NAME: !Ref Bucket
+        TOPIC_ARN: !Ref Topic
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  # ---------- DynamoDB (on-demand, single table, one GSI, no scans) ----------
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: !If [IsProd, Retain, Delete]
+    UpdateReplacePolicy: !If [IsProd, Retain, Delete]
+    Properties:
+      TableName: !Sub "EcoRiwaaz-${Stage}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: S }
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }, { AttributeName: sk, KeyType: RANGE }]
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema: [{ AttributeName: gsi1pk, KeyType: HASH }, { AttributeName: gsi1sk, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: !If [IsProd, true, false] }
+      SSESpecification: { SSEEnabled: true }
+
+  # ---------- S3 (private; floor plans, PDFs, certificates) ----------
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption: { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }] }
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      LifecycleConfiguration:
+        Rules: [{ Id: expire-floorplans, Status: Enabled, Prefix: floorplans/, ExpirationInDays: 90 }]
+      CorsConfiguration:
+        CorsRules: [{ AllowedMethods: [PUT, GET], AllowedOrigins: [!Ref AllowedOrigin], AllowedHeaders: ["*"], MaxAge: 3000 }]
+
+  # ---------- SNS (NGO alerts, pickup updates, reminders) ----------
+  Topic:
+    Type: AWS::SNS::Topic
+    Properties: { DisplayName: EcoRiwaaz notifications }
+  TopicEmail:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties: { TopicArn: !Ref Topic, Protocol: email, Endpoint: !Ref NotifyEmail }
+
+  # ---------- Cognito (optional auth; groups: couple, ngo) ----------
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "ecoriwaaz-${Stage}"
+      AutoVerifiedAttributes: [email]
+      UsernameAttributes: [email]
+      Policies: { PasswordPolicy: { MinimumLength: 10, RequireLowercase: true, RequireNumbers: true, RequireUppercase: false, RequireSymbols: false } }
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties: { UserPoolId: !Ref UserPool, GenerateSecret: false, ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH] }
+  CoupleGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: couple }
+  NgoGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: ngo }
+
+  # ---------- API Gateway (HTTP API) ----------
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, POST, PUT, OPTIONS]
+        AllowHeaders: [content-type, authorization]
+      # Note: AWS::Serverless::HttpApi does not support !If on Auth. Add DefaultAuthorizer: JwtAuth here once frontend sends Cognito JWTs.
+      DefaultRouteSettings: { ThrottlingBurstLimit: 20, ThrottlingRateLimit: 10 }
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiLogs.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","route":"$context.routeKey","status":"$context.status","latency":"$context.responseLatency"}'
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 14 }
+
+  # ---------- Lambda functions (esbuild bundles ../shared) ----------
+  WeddingsFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/weddings.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/weddings.main
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }]
+      Events:
+        Create: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /weddings } }
+        Get: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}" } }
+        Put: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: PUT, Path: "/weddings/{id}" } }
+        Recs: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/interventions" } }
+        Apply: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/interventions/apply" } }
+        Score: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/scorecard" } }
+        Kwh: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/measured-kwh" } }
+  WeddingsLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${WeddingsFn}", RetentionInDays: 14 } }
+
+  CalcFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/calc.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/calc.main
+      Events:
+        Fw: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /fireworks/calc } }
+        Light: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /lighting/calc } }
+        Ops: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /lighting/ops-sheet } }
+        Food: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /food/plan } }
+  CalcLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${CalcFn}", RetentionInDays: 14 } }
+
+  FoodFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/food.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/food.main
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }, { SNSPublishMessagePolicy: { TopicName: !GetAtt Topic.TopicName } }]
+      Events:
+        Add: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/listings" } }
+        List: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/listings" } }
+  FoodLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${FoodFn}", RetentionInDays: 14 } }
+
+  NgoFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/ngo.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/ngo.main
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }]
+      Events:
+        List: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /ngos } }
+        Put: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: PUT, Path: "/ngos/{id}" } }
+        Inbox: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/ngos/{id}/inbox" } }
+  NgoLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${NgoFn}", RetentionInDays: 14 } }
+
+  DonationsFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/donations.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/donations.main
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }, { SNSPublishMessagePolicy: { TopicName: !GetAtt Topic.TopicName } }]
+      Events:
+        Move: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/donations/{did}/transition" } }
+  DonationsLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${DonationsFn}", RetentionInDays: 14 } }
+
+  ReportsFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/reports.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/reports.main
+      Timeout: 30
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }, { S3CrudPolicy: { BucketName: !Ref Bucket } }]
+      Events:
+        Pdf: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/report" } }
+  ReportsLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${ReportsFn}", RetentionInDays: 14 } }
+
+  UploadsFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/uploads.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/uploads.main
+      Policies: [{ S3WritePolicy: { BucketName: !Ref Bucket } }]
+      Events:
+        Sign: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /uploads/floorplan } }
+  UploadsLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${UploadsFn}", RetentionInDays: 14 } }
+
+  AssistantFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/assistant.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/assistant.main
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref Table }
+        - !If
+          - HasBedrock
+          - { Version: "2012-10-17", Statement: [{ Effect: Allow, Action: [bedrock:InvokeModel], Resource: "*" }] }
+          - !Ref AWS::NoValue
+      Events:
+        Ask: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /assistant } }
+  AssistantLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${AssistantFn}", RetentionInDays: 14 } }
+
+  RemindersFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/reminders.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/reminders.main
+      Policies: [{ DynamoDBReadPolicy: { TableName: !Ref Table } }, { SNSPublishMessagePolicy: { TopicName: !GetAtt Topic.TopicName } }]
+      Events:
+        Daily: { Type: Schedule, Properties: { Schedule: "cron(30 3 * * ? *)", Description: "Sapling, pickup and prep reminders (09:00 IST)" } }  # EventBridge
+  RemindersLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${RemindersFn}", RetentionInDays: 14 } }
+
+  # ---------- CloudWatch alarm: any Lambda error burst ----------
+  ErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: API 5xx responses
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions: [{ Name: ApiId, Value: !Ref Api }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Topic]
+
+  # ---------- Budget alert (optional) ----------
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: HasBudget
+    Properties:
+      Budget: { BudgetName: !Sub "ecoriwaaz-${Stage}", BudgetType: COST, TimeUnit: MONTHLY, BudgetLimit: { Amount: !Ref MonthlyBudgetUsd, Unit: USD } }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+Outputs:
+  ApiUrl: { Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/${Stage}" }
+  TableName: { Value: !Ref Table }
+  BucketName: { Value: !Ref Bucket }
+  TopicArn: { Value: !Ref Topic }
+  UserPoolId: { Value: !Ref UserPool }
+  UserPoolClientId: { Value: !Ref UserPoolClient }

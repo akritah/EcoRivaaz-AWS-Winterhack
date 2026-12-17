@@ -1,0 +1,15 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root { color-scheme: light; }
+body { @apply bg-ivory text-wine font-body antialiased; background-image: radial-gradient(circle at 12% 8%, #F5D6C255 0, transparent 40%), radial-gradient(circle at 92% 92%, #F5C44E22 0, transparent 35%); }
+.card { @apply rounded-3xl bg-white/80 border border-gold/50 shadow-invite p-5; }
+.card-inner { @apply rounded-2xl border border-gold/30 bg-ivory p-3; }
+.btn { @apply inline-flex items-center gap-2 rounded-full px-5 py-2 font-semibold transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermillion disabled:opacity-40 disabled:cursor-not-allowed; }
+.btn-primary { @apply btn bg-vermillion text-ivory hover:bg-sindoor; }
+.btn-ghost { @apply btn border border-gold text-wine hover:bg-turmeric/30; }
+.input { @apply w-full rounded-xl border border-gold/60 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-marigold; }
+.label { @apply text-sm font-semibold text-wine/80 mb-1 block; }
+.h-invite { @apply font-display text-3xl md:text-4xl text-sindoor; }
+.tag-est { @apply inline-block rounded-full bg-turmeric/40 px-2 py-0.5 text-xs font-semibold; }
+.tag-ver { @apply inline-block rounded-full bg-marigold text-white px-2 py-0.5 text-xs font-semibold; }
+@media print { nav, .no-print { display: none !important; } body { background: white; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

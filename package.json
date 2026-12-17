@@ -1,0 +1,3 @@
+{ "name": "ecoriwaaz", "private": true, "version": "1.0.0",
+  "scripts": { "install:all": "npm --prefix backend install && npm --prefix frontend install", "dev": "npm --prefix frontend run dev", "test": "npm --prefix backend run test", "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run lint",
+    "build:api": "sam build", "deploy:api": "sam build && sam deploy", "seed": "npm --prefix backend run seed" } }
