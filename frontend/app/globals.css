@@ -12,4 +12,5 @@ body { @apply bg-ivory text-wine font-body antialiased; background-image: radial
 .tag-est { @apply inline-block rounded-full bg-turmeric/40 px-2 py-0.5 text-xs font-semibold; }
 .tag-ver { @apply inline-block rounded-full bg-marigold text-white px-2 py-0.5 text-xs font-semibold; }
 @media print { nav, .no-print { display: none !important; } body { background: white; } }
+@media (display-mode: standalone) { .hide-in-pwa { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -15,11 +15,12 @@ if (VAPID_PUBLIC && VAPID_PRIVATE) {
   (webpush as any).setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 }
 
-async function sendWebPush(weddingId: string, payload: Record<string, unknown>) {
+async function sendWebPush(weddingId: string, payload: Record<string, unknown>, targetRole?: string) {
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) return 0;
   const subs = await queryPk(`WEDDING#${weddingId}`, "PUSH#");
   let sent = 0;
   for (const s of subs) {
+    if (targetRole && s.role && s.role !== targetRole && !(payload.escalateOrganiser && s.role === "organiser")) continue;
     try {
       await (webpush as any).sendNotification(s.subscription, JSON.stringify(payload));
       sent++;
@@ -123,7 +124,7 @@ const httpHandler = handler(async (e) => {
 
     if (b.status === "need_help") {
       await notify(`Staff needs help: ${target.title}`, target, { kind: "reminder_help", role: target.role });
-      await sendWebPush(wid, { title: `Help needed (${target.role})`, body: target.title, url: "/reminders/" });
+      await sendWebPush(wid, { title: `Help needed (${target.role})`, body: target.title, url: `/reminders/?role=${target.role}`, escalateOrganiser: true }, target.role);
       await sendOptionalWhatsApp(`Help needed [${target.role}]: ${target.title} ${b.note ?? ""}`, target.role);
     }
     return json(200, { reminder: target, reminders });
@@ -140,8 +141,8 @@ const httpHandler = handler(async (e) => {
       pushSent += await sendWebPush(wid, {
         title: isReminderOverdue(r, now) ? `Overdue (${r.role})` : `Task due (${r.role})`,
         body: r.title,
-        url: "/reminders/",
-      });
+        url: `/reminders/?role=${r.role}`,
+      }, r.role);
     }
     return json(200, { dispatched: due.length, pushSent });
   }
@@ -167,8 +168,8 @@ export const main = async (event: any) => {
         await sendWebPush(String(r.weddingId), {
           title: isOver ? `Overdue (${r.role})` : `Upcoming task (${r.role})`,
           body: String(r.title),
-          url: "/reminders/",
-        });
+          url: `/reminders/?role=${r.role}`,
+        }, String(r.role ?? ""));
       }
       await sendOptionalWhatsApp(`[${r.role}] ${isOver ? "OVERDUE: " : ""}${r.title}`, String(r.role ?? "staff"));
       sent++;

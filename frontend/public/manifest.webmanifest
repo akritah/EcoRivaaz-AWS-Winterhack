@@ -1,9 +1,9 @@
 {
-  "name": "EcoRiwaaz Staff & Wedding Planner",
-  "short_name": "EcoRiwaaz",
-  "description": "Sustainable Indian wedding operations, staff task checklists, FSSAI food rescue, and impact tracking.",
+  "name": "EcoRiwaaz Staff App",
+  "short_name": "EcoRiwaaz Staff",
+  "description": "Role-based staff task checklist & push alerts for wedding lighting, food prep, and rescue teams.",
   "start_url": "/reminders/",
-  "scope": "/",
+  "scope": "/reminders/",
   "display": "standalone",
   "background_color": "#FFF7E8",
   "theme_color": "#C83E36",

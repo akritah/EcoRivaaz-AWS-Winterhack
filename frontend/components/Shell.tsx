@@ -2,24 +2,39 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CHAR, Malli } from "./Characters";
 import { useWedding } from "@/lib/store";
 import { answer } from "@shared";
 import { call, hasApi } from "@/lib/api";
 
-const NAV = [["/", "Home"], ["/wedding", "My Wedding"], ["/fireworks", "Celebrations"], ["/lighting", "Lighting"], ["/food", "Food"], ["/reminders", "Staff Tasks"], ["/interventions", "New Riwaaz"], ["/scorecard", "Scorecard"], ["/ngo", "NGO mode"]];
+const NAV = [["/", "Home"], ["/wedding", "My Wedding"], ["/fireworks", "Celebrations"], ["/lighting", "Lighting"], ["/food", "Food"], ["/reminders", "Staff App"], ["/interventions", "New Riwaaz"], ["/scorecard", "Scorecard"], ["/ngo", "NGO mode"]];
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const path = usePathname(); const { toasts, s, reset } = useWedding();
+  const path = usePathname() ?? "/";
+  const isStaffApp = path.startsWith("/reminders");
+  const { toasts, s, reset } = useWedding();
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [log, setLog] = useState<{ q: string; a: string }[]>([]);
-  useEffect(() => { if (typeof window !== "undefined" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
+
   const ask = async () => {
     if (!q.trim()) return; const question = q; setQ("");
     let a = answer(question, s);
     if (hasApi()) { try { a = (await call("POST", "/assistant", { weddingId: s.wedding.id, question })).answer; } catch {} }
     setLog(l => [...l, { q: question, a }]);
   };
+
+  if (isStaffApp) {
+    return (
+      <>
+        <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
+        <div className="fixed bottom-4 left-4 z-40 flex flex-col gap-2" aria-live="polite">
+          <AnimatePresence>{toasts.map(t => { const C = CHAR[t.who]; return (
+            <motion.div key={t.id} initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ opacity: 0 }} className="card flex max-w-xs items-center gap-2 !p-2"><C size={44} happy /><p className="text-sm"><b>{t.who}:</b> {t.text}</p></motion.div>); })}</AnimatePresence>
+        </div>
+      </>
+    );
+  }
+
   return (<>
     <nav className="sticky top-0 z-30 border-b border-gold/40 bg-ivory/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 overflow-x-auto px-4 py-2">
