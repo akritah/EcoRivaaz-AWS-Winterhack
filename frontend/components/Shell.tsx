@@ -23,11 +23,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <nav className="sticky top-0 z-30 border-b border-gold/40 bg-ivory/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 overflow-x-auto px-4 py-2">
         <Link href="/" className="font-display text-xl text-sindoor shrink-0">EcoRiwaaz</Link>
-        {NAV.map(([h, l]) => <Link key={h} href={h} className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${path === h ? "bg-turmeric/60" : "hover:bg-peach"}`}>{l}</Link>)}
+        {NAV.map(([h, l]) => <Link key={h} href={h} className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${(path === "/" ? "/" : path.replace(/\/$/, "")) === h ? "bg-turmeric/60" : "hover:bg-peach"}`}>{l}</Link>)}
         <span className="ml-auto shrink-0 text-xs rounded-full bg-peach px-2 py-1">{hasApi() ? "AWS connected" : "Demo mode (local)"}</span>
       </div>
     </nav>
-    <AnimatePresence mode="wait"><motion.main key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18 }} className="mx-auto max-w-6xl px-4 py-8">{children}</motion.main></AnimatePresence>
+    <motion.main key={path} initial={{ opacity: 0.92, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .15 }} className="mx-auto max-w-6xl px-4 py-8">{children}</motion.main>
     <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-wine/70">Demo wedding and NGOs are fictional. Figures are estimates unless marked verified. Not an official environmental certification. <button className="underline" onClick={reset}>Reset demo data</button></footer>
 
     <div className="fixed bottom-4 left-4 z-40 flex flex-col gap-2" aria-live="polite">

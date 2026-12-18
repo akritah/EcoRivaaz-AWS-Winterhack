@@ -1,2 +1,2 @@
 /** @type {import('next').NextConfig} */
-export default { output: "export", images: { unoptimized: true }, experimental: { externalDir: true }, reactStrictMode: true };
+export default { output: "export", trailingSlash: true, images: { unoptimized: true }, experimental: { externalDir: true }, reactStrictMode: true };
