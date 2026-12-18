@@ -8,6 +8,9 @@ Parameters:
   EnableAuth: { Type: String, Default: "false", AllowedValues: ["true", "false"], Description: "false = labelled demo mode (open API)" }
   NotifyEmail: { Type: String, Default: "", Description: "Optional email subscribed to the SNS topic" }
   BedrockModelId: { Type: String, Default: "", Description: "Optional. Empty = deterministic assistant only" }
+  VapidPublicKey: { Type: String, Default: "", Description: "Optional Web Push VAPID public key" }
+  VapidPrivateKey: { Type: String, Default: "", NoEcho: true, Description: "Optional Web Push VAPID private key" }
+  WhatsAppWebhookUrl: { Type: String, Default: "", Description: "Optional webhook for WhatsApp reminder relay" }
   BudgetEmail: { Type: String, Default: "", Description: "Optional. Creates a monthly budget alert" }
   MonthlyBudgetUsd: { Type: Number, Default: 5 }
 
@@ -32,6 +35,9 @@ Globals:
         TOPIC_ARN: !Ref Topic
         ALLOWED_ORIGIN: !Ref AllowedOrigin
         BEDROCK_MODEL_ID: !Ref BedrockModelId
+        VAPID_PUBLIC_KEY: !Ref VapidPublicKey
+        VAPID_PRIVATE_KEY: !Ref VapidPrivateKey
+        WHATSAPP_WEBHOOK_URL: !Ref WhatsAppWebhookUrl
         NODE_OPTIONS: --enable-source-maps
 
 Resources:
@@ -142,6 +148,7 @@ Resources:
         Light: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /lighting/calc } }
         Ops: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /lighting/ops-sheet } }
         Food: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /food/plan } }
+        FoodPredict: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /food/predict } }
   CalcLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${CalcFn}", RetentionInDays: 14 } }
 
   FoodFn:
@@ -154,6 +161,8 @@ Resources:
       Events:
         Add: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/listings" } }
         List: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/listings" } }
+        Outcomes: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/food-outcomes" } }
+        PlateWaste: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/plate-waste" } }
   FoodLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${FoodFn}", RetentionInDays: 14 } }
 
   NgoFn:
@@ -165,6 +174,8 @@ Resources:
       Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }]
       Events:
         List: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /ngos } }
+        Ifsa: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /ngos/ifsa } }
+        Import: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /ngos/import } }
         Put: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: PUT, Path: "/ngos/{id}" } }
         Inbox: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/ngos/{id}/inbox" } }
   NgoLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${NgoFn}", RetentionInDays: 14 } }
@@ -225,9 +236,15 @@ Resources:
     Properties:
       CodeUri: backend/
       Handler: src/handlers/reminders.main
-      Policies: [{ DynamoDBReadPolicy: { TableName: !Ref Table } }, { SNSPublishMessagePolicy: { TopicName: !GetAtt Topic.TopicName } }]
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }, { SNSPublishMessagePolicy: { TopicName: !GetAtt Topic.TopicName } }]
       Events:
-        Daily: { Type: Schedule, Properties: { Schedule: "cron(30 3 * * ? *)", Description: "Sapling, pickup and prep reminders (09:00 IST)" } }  # EventBridge
+        Periodic: { Type: Schedule, Properties: { Schedule: "rate(15 minutes)", Description: "Server-side staff & rescue reminders (runs even when browser is closed)" } }
+        List: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/reminders" } }
+        Sync: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/reminders/sync" } }
+        Ack: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/reminders/{rid}/ack" } }
+        Dispatch: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/reminders/dispatch" } }
+        PushSub: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /push/subscribe } }
+        PushKey: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /push/vapid-public-key } }
   RemindersLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${RemindersFn}", RetentionInDays: 14 } }
 
   # ---------- CloudWatch alarm: any Lambda error burst ----------

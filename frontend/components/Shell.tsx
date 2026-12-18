@@ -2,17 +2,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CHAR, Malli } from "./Characters";
 import { useWedding } from "@/lib/store";
 import { answer } from "@shared";
 import { call, hasApi } from "@/lib/api";
 
-const NAV = [["/", "Home"], ["/wedding", "My Wedding"], ["/fireworks", "Celebrations"], ["/lighting", "Lighting"], ["/food", "Food"], ["/interventions", "New Riwaaz"], ["/scorecard", "Scorecard"], ["/ngo", "NGO mode"]];
+const NAV = [["/", "Home"], ["/wedding", "My Wedding"], ["/fireworks", "Celebrations"], ["/lighting", "Lighting"], ["/food", "Food"], ["/reminders", "Staff Tasks"], ["/interventions", "New Riwaaz"], ["/scorecard", "Scorecard"], ["/ngo", "NGO mode"]];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname(); const { toasts, s, reset } = useWedding();
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [log, setLog] = useState<{ q: string; a: string }[]>([]);
+  useEffect(() => { if (typeof window !== "undefined" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   const ask = async () => {
     if (!q.trim()) return; const question = q; setQ("");
     let a = answer(question, s);

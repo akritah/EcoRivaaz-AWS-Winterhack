@@ -39,32 +39,85 @@ export interface FireworkPlan {
 }
 export type FireworkCategory = "sparklers" | "ground_fountains" | "aerial_shells" | "sky_lanterns_free" | "crackers_sound";
 
+export type CuisineType = "north_indian" | "south_indian" | "multi_cuisine" | "chaat_street" | "jain_satvik";
+export type EventCategory = "haldi" | "mehendi" | "sangeet" | "pheras" | "reception" | "general";
+
 export interface FoodPlan {
   guests: number; rsvpRate: number; mealType: "lunch" | "dinner" | "snacks";
   dishes: number; style: "buffet" | "plated" | "live_counters";
   portionsPerGuest: number; plannedServings: number; bufferPct: number;
+  expectedAttendance?: number; actualRsvpCount?: number;
+  cuisine?: CuisineType; eventType?: EventCategory; historicalConsumptionRatio?: number;
 }
+
+export interface FoodEventOutcome {
+  id: string; eventId: string; mealType: "lunch" | "dinner" | "snacks";
+  cuisine: CuisineType; eventType: EventCategory;
+  expectedAttendance: number; actualRsvpCount: number; dishes: number;
+  style: "buffet" | "plated" | "live_counters";
+  preparedKg: number; actualSurplusKg: number; recordedAt: string;
+  dishBreakdown?: { dish: string; preparedKg: number; surplusKg: number }[];
+  notes?: string;
+}
+
+export interface PlateWasteRecord {
+  id: string; eventId: string; mealType: "lunch" | "dinner" | "snacks";
+  dishName: string; wasteKg: number; measurementMethod: "weighed" | "estimated";
+  guestsServed?: number; recordedAt: string; notes?: string;
+}
+
 export interface SurplusListing {
   id: string; weddingId: string; eventId: string; food: string; quantityKg: number;
   preparedAt: string; storage: "hot_held" | "chilled" | "room_temp"; packaging: string;
   diet: "veg" | "nonveg"; pickupLocation: string; pickupDeadline: string; contact: string;
   checklist: Record<string, boolean>; city: string;
+  // Extended FSSAI-aligned workflow metadata
+  workflowVersion?: "basic" | "fssai";
+  useByDeadline?: string;
+  tempCelsius?: number;
+  tempHistory?: string;
+  transportArrangement?: string;
+  allergens?: string;
+  catererName?: string;
+  foodSource?: string;
+  declarationAccepted?: boolean;
+  declarationBy?: string;
+  declarationAt?: string;
 }
+
+export type NgoSource = "ifsa_directory" | "manual_verified" | "demo";
 export interface Ngo {
   id: string; name: string; city: string; serviceAreaKm: number; accepts: ("veg" | "nonveg")[];
   capacityKg: number; availableFrom: string; availableTo: string; contact: string;
-  verification: "demo" | "pending" | "verified";
+  verification: "demo" | "listed" | "pending" | "verified";
+  source?: NgoSource; sourceUrl?: string; serviceAreas?: string[];
+  lastVerifiedAt?: string; availableNow?: boolean; fssaiRegNo?: string;
 }
-export type DonationStatus = "LISTED" | "ACCEPTED" | "DECLINED" | "PICKUP_SCHEDULED" | "COLLECTED" | "COMPLETED";
+
+export type DonationStatus = "LISTED" | "ACCEPTED" | "DECLINED" | "TIME_SUGGESTED" | "PICKUP_SCHEDULED" | "COLLECTED" | "COMPLETED";
 export interface Donation {
   id: string; listingId: string; weddingId: string; ngoId?: string; status: DonationStatus;
-  pickupTime?: string; collectedKg?: number;
+  pickupTime?: string; suggestedPickupTime?: string; collectedKg?: number;
   history: { status: DonationStatus; at: string; by: string; note?: string }[];
 }
+
+export type StaffRole = "lighting" | "food" | "rescue" | "organiser";
+export type ReminderStatus = "pending" | "done" | "need_help";
+export interface StaffReminder {
+  id: string; weddingId: string; eventId?: string; role: StaffRole;
+  title: string; description: string; dueAt: string;
+  priority: "normal" | "high" | "safety"; status: ReminderStatus;
+  acknowledgedAt?: string; acknowledgedBy?: string; helpNote?: string;
+  safetyLock?: boolean; source: "auto_timeline" | "donation_event" | "manual";
+}
+
 export interface Activity { id: string; kind: "dharti_sankalp" | "aashirwad_garden" | "green_gift" | "smriti_van"; saplings: number; eventId?: string; species?: string; location?: string; evidenceUrl?: string; planted: boolean; }
 export interface WeddingState {
   wedding: Wedding; events: WeddingEvent[]; zones: Zone[]; matrix: LightingMatrix;
   lightingMode: "original" | "optimised";
   fireworks: FireworkPlan[]; food: FoodPlan; listings: SurplusListing[]; donations: Donation[];
   activities: Activity[]; applied: string[]; measuredKwh?: number;
+  foodOutcomes?: FoodEventOutcome[];
+  plateWaste?: PlateWasteRecord[];
+  reminders?: StaffReminder[];
 }
