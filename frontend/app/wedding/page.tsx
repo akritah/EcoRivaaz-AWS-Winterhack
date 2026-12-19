@@ -5,6 +5,7 @@ import { Plus, Trash2, Pencil } from "lucide-react";
 import { WeddingEvent } from "@shared";
 import { useWedding } from "@/lib/store";
 import { Field, Heading } from "@/components/ui";
+import { ceremonyImageFor } from "@/lib/ceremonyImages";
 
 const PRESETS = ["Haldi", "Mehendi", "Sangeet", "Engagement", "Wedding ceremony", "Pheras", "Reception", "Baraat"];
 export default function MyWedding() {
@@ -42,7 +43,17 @@ export default function MyWedding() {
         <form className="flex gap-2" onSubmit={e => { e.preventDefault(); addEvent(custom); }}><input className="input !py-1" placeholder="Custom event" value={custom} onChange={e => setCustom(e.target.value)} /><button className="btn-primary !py-1">Add</button></form></div>
       <Reorder.Group axis="y" values={s.events} onReorder={ev => set(p => ({ ...p, events: ev }))} className="space-y-3">
         {s.events.map(ev => <Reorder.Item key={ev.id} value={ev} className="card cursor-grab active:cursor-grabbing">
-          <div className="flex items-center justify-between"><h3 className="font-display text-xl text-sindoor">{ev.name}</h3><button aria-label={`Remove ${ev.name}`} onClick={() => rm(ev.id)}><Trash2 size={16} /></button></div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src={ceremonyImageFor(`${ev.id} ${ev.name}`)}
+                alt={ev.name}
+                className="h-12 w-12 shrink-0 rounded-xl border border-gold/40 object-cover bg-ivory shadow-sm"
+              />
+              <h3 className="font-display text-xl text-sindoor truncate">{ev.name}</h3>
+            </div>
+            <button aria-label={`Remove ${ev.name}`} onClick={() => rm(ev.id)}><Trash2 size={16} /></button>
+          </div>
           <div className="mt-2 grid gap-3 md:grid-cols-6">
             <Field label="Day"><input type="number" min={1} className="input" value={ev.day} onChange={e => upE(ev.id, { day: +e.target.value })} /></Field>
             <Field label="Start"><input type="time" className="input" value={ev.start} onChange={e => upE(ev.id, { start: e.target.value })} /></Field>

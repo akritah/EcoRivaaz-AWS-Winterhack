@@ -5,6 +5,7 @@ import { useWedding } from "@/lib/store";
 import { Counter, Field, Heading, inr } from "@/components/ui";
 import { Dharti } from "@/components/Characters";
 import { CollapsibleDetails, SelectionCard } from "@/components/quick/QuickControls";
+import { ceremonyImageFor } from "@/lib/ceremonyImages";
 
 export default function Fireworks() {
   const { s, set, apply, say } = useWedding();
@@ -52,7 +53,14 @@ export default function Fireworks() {
         return (
           <article key={ev.id} className="card space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-2xl text-sindoor">{ev.name}</h2>
+              <div className="flex items-center gap-3">
+                <img
+                  src={ceremonyImageFor(`${ev.id} ${ev.name}`)}
+                  alt={ev.name}
+                  className="h-11 w-11 shrink-0 rounded-xl border border-gold/40 object-cover bg-ivory shadow-sm"
+                />
+                <h2 className="font-display text-2xl text-sindoor">{ev.name}</h2>
+              </div>
               <span className={dec === "planned" ? "tag-est" : "tag-ver"}>
                 {dec === "planned" ? "Fireworks planned" : dec === "replaced" ? "Replaced" : "Avoided"}
               </span>

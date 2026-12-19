@@ -50,7 +50,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (<>
     <nav className="sticky top-0 z-30 border-b border-gold/40 bg-ivory/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 overflow-x-auto px-4 py-2">
-        <Link href="/" className="font-display text-xl text-sindoor shrink-0">EcoRiwaaz</Link>
+        <Link href="/" className="flex items-center gap-2 shrink-0 group">
+          <img
+            src="/images/logo.svg"
+            alt="EcoRiwaaz logo"
+            className="h-8 w-8 rounded-full border border-gold/50 object-cover shadow-sm"
+          />
+          <span className="font-display text-xl text-sindoor leading-none">EcoRiwaaz</span>
+        </Link>
         {NAV.map(([h, l]) => <Link key={h} href={h} className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${(path === "/" ? "/" : path.replace(/\/$/, "")) === h ? "bg-turmeric/60" : "hover:bg-peach"}`}>{l}</Link>)}
         <span className="ml-auto shrink-0 text-xs rounded-full bg-peach px-2 py-1">{hasApi() ? "AWS connected" : "Local mode"}</span>
       </div>
