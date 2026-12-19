@@ -212,7 +212,53 @@ Resources:
       Policies: [{ S3WritePolicy: { BucketName: !Ref Bucket } }]
       Events:
         Sign: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /uploads/floorplan } }
+        PlasticEvidence: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: /uploads/plastic-evidence } }
   UploadsLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${UploadsFn}", RetentionInDays: 14 } }
+
+  PlasticFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/plastic.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/plastic.main
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }]
+      Events:
+        CatGet: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /plastic/catalogue } }
+        CatPut: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: PUT, Path: "/plastic/catalogue/{itemId}" } }
+        Get: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/plastic" } }
+        Put: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: PUT, Path: "/weddings/{id}/plastic" } }
+        Setup: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/plastic/setup" } }
+        CopyEvent: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/plastic/copy-event" } }
+        ParseInvoice: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/plastic/parse-invoice" } }
+        SupplierSubmit: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/plastic/supplier-submit" } }
+  PlasticLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${PlasticFn}", RetentionInDays: 14 } }
+
+  CertificationFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/certification.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/certification.main
+      Timeout: 30
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref Table } }, { S3CrudPolicy: { BucketName: !Ref Bucket } }]
+      Events:
+        Get: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/certification" } }
+        Issue: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/certification/issue" } }
+        Pdf: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: POST, Path: "/weddings/{id}/certification/pdf" } }
+        Verify: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/certifications/{certId}/verify" } }
+  CertificationLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${CertificationFn}", RetentionInDays: 14 } }
+
+  ImpactFn:
+    Type: AWS::Serverless::Function
+    Metadata: { BuildMethod: esbuild, BuildProperties: { Minify: true, Target: es2022, Sourcemap: true, EntryPoints: [src/handlers/impact.ts] } }
+    Properties:
+      CodeUri: backend/
+      Handler: src/handlers/impact.main
+      Policies: [{ DynamoDBReadPolicy: { TableName: !Ref Table } }]
+      Events:
+        WeddingImpact: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: "/weddings/{id}/impact" } }
+        Factors: { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /factors } }
+  ImpactLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub "/aws/lambda/${ImpactFn}", RetentionInDays: 14 } }
 
   AssistantFn:
     Type: AWS::Serverless::Function

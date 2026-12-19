@@ -10,6 +10,7 @@ import {
 import { useWedding } from "@/lib/store";
 import { Field, Heading } from "@/components/ui";
 import { Annapurna } from "@/components/Characters";
+import { CollapsibleDetails, QuantityStepper, SelectionCard } from "@/components/quick/QuickControls";
 
 type Tab = "ml" | "rescue" | "plate";
 
@@ -48,7 +49,7 @@ export default function Food() {
     transportArrangement: "Covered dedicated food transport van (NGO / organiser)",
     allergens: "Dairy (ghee, cream); no nuts",
     pickupLocation: "Venue service gate",
-    contact: "Banquet manager (demo)",
+    contact: "Banquet manager",
     checklist: Object.fromEntries(SAFETY_CHECKS.map(c => [c.key, false])) as Record<string, boolean>,
     declarationAccepted: false,
     declarationBy: "",
@@ -114,52 +115,113 @@ export default function Food() {
 
       {tab === "ml" && (
         <div className="space-y-6">
+          {/* Quick Food Setup Card */}
+          <section className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <Annapurna size={52} />
+                <div>
+                  <h2 className="font-display text-2xl text-sindoor">Quick meal setup</h2>
+                  <p className="text-xs text-wine/75">Pick guest count and meal type — quantities auto-suggest from your wedding menu.</p>
+                </div>
+              </div>
+              <span className="tag-est">Donation &amp; plate waste kept separate</span>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <QuantityStepper
+                label="Expected guests for this meal"
+                value={f.expectedAttendance ?? f.guests}
+                step={25}
+                min={10}
+                suggestions={[100, 200, 350, 500, 800]}
+                onChange={n => upF("expectedAttendance", n)}
+              />
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-wine/80">Meal type</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["lunch", "dinner", "snacks"] as const).map(m => (
+                    <SelectionCard key={m} selected={f.mealType === m} onClick={() => upF("mealType", m)} title={m[0].toUpperCase() + m.slice(1)} />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <CollapsibleDetails title="Edit detailed model settings (RSVP, cuisine, dishes & service style)">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <Field label="Actual RSVP count"><input type="number" className="input" value={f.actualRsvpCount ?? Math.round((f.expectedAttendance ?? f.guests) * f.rsvpRate)} onChange={e => upF("actualRsvpCount", +e.target.value)} /></Field>
+                <Field label="Cuisine">
+                  <select className="input" value={f.cuisine ?? "north_indian"} onChange={e => upF("cuisine", e.target.value as CuisineType)}>
+                    <option value="north_indian">North Indian</option>
+                    <option value="south_indian">South Indian</option>
+                    <option value="multi_cuisine">Multi-cuisine</option>
+                    <option value="chaat_street">Chaat &amp; street</option>
+                    <option value="jain_satvik">Jain / Satvik</option>
+                  </select>
+                </Field>
+                <Field label="Number of dishes"><input type="number" min={1} className="input" value={f.dishes} onChange={e => upF("dishes", +e.target.value)} /></Field>
+                <Field label="Service style"><select className="input" value={f.style} onChange={e => upF("style", e.target.value)}><option value="buffet">Buffet</option><option value="plated">Plated</option><option value="live_counters">Live counters</option></select></Field>
+                <Field label="Event type">
+                  <select className="input" value={f.eventType ?? "general"} onChange={e => upF("eventType", e.target.value as EventCategory)}>
+                    <option value="general">General wedding meal</option>
+                    <option value="haldi">Haldi</option>
+                    <option value="mehendi">Mehendi</option>
+                    <option value="sangeet">Sangeet</option>
+                    <option value="pheras">Pheras</option>
+                    <option value="reception">Reception</option>
+                  </select>
+                </Field>
+                <Field label="Planned servings"><input type="number" className="input" value={f.plannedServings} onChange={e => upF("plannedServings", +e.target.value)} /></Field>
+              </div>
+            </CollapsibleDetails>
+          </section>
+
           <div className={`card border-l-4 ${ml.insufficientRealData ? "border-marigold" : "border-gold"}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className={ml.insufficientRealData ? "tag-est" : "tag-ver"}>
-                {ml.modelType} · {ml.insufficientRealData ? "Baseline + Synthetic Demo Priors" : "Calibrated"}
+                {ml.modelType} · {ml.insufficientRealData ? "Baseline + Sample Priors" : "Calibrated"}
               </span>
               <span className="text-xs text-wine/80">
-                Real recorded events: <b>{ml.realTrainingSamples}</b> · Synthetic demo priors: <b>{ml.syntheticTrainingSamples}</b>
+                Real recorded events: <b>{ml.realTrainingSamples}</b> · Sample reference priors: <b>{ml.syntheticTrainingSamples}</b>
               </span>
             </div>
             <p className="mt-2 text-sm">{ml.uncertaintyNote}</p>
           </div>
 
           <section className="grid gap-5 lg:grid-cols-2">
-            <div className="card grid grid-cols-2 gap-3">
-              <div className="col-span-2 flex items-center gap-3">
-                <Annapurna size={52} />
-                <div>
-                  <h2 className="font-display text-2xl text-sindoor">Model inputs</h2>
-                  <p className="text-xs text-wine/70">Attendance, cuisine, dishes, service style & history</p>
-                </div>
-              </div>
-              <Field label="Expected attendance"><input type="number" className="input" value={f.expectedAttendance ?? f.guests} onChange={e => upF("expectedAttendance", +e.target.value)} /></Field>
-              <Field label="Actual RSVP count"><input type="number" className="input" value={f.actualRsvpCount ?? Math.round((f.expectedAttendance ?? f.guests) * f.rsvpRate)} onChange={e => upF("actualRsvpCount", +e.target.value)} /></Field>
-              <Field label="Meal"><select className="input" value={f.mealType} onChange={e => upF("mealType", e.target.value)}><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snacks">Snacks</option></select></Field>
-              <Field label="Cuisine">
-                <select className="input" value={f.cuisine ?? "north_indian"} onChange={e => upF("cuisine", e.target.value as CuisineType)}>
-                  <option value="north_indian">North Indian</option>
-                  <option value="south_indian">South Indian</option>
-                  <option value="multi_cuisine">Multi-cuisine</option>
-                  <option value="chaat_street">Chaat &amp; street</option>
-                  <option value="jain_satvik">Jain / Satvik</option>
+            <div className="card space-y-3">
+              <h2 className="font-display text-2xl text-sindoor">Quick surplus recording (kg)</h2>
+              <p className="text-xs text-wine/75">Untouched kitchen surplus for NGO rescue. Plate leftovers are tracked separately in tab 3.</p>
+              <Field label="Event">
+                <select className="input" value={outForm.eventId} onChange={e => setOutForm({ ...outForm, eventId: e.target.value })}>
+                  {s.events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
               </Field>
-              <Field label="Number of dishes"><input type="number" min={1} className="input" value={f.dishes} onChange={e => upF("dishes", +e.target.value)} /></Field>
-              <Field label="Service style"><select className="input" value={f.style} onChange={e => upF("style", e.target.value)}><option value="buffet">Buffet</option><option value="plated">Plated</option><option value="live_counters">Live counters</option></select></Field>
-              <Field label="Event type">
-                <select className="input" value={f.eventType ?? "general"} onChange={e => upF("eventType", e.target.value as EventCategory)}>
-                  <option value="general">General wedding meal</option>
-                  <option value="haldi">Haldi</option>
-                  <option value="mehendi">Mehendi</option>
-                  <option value="sangeet">Sangeet</option>
-                  <option value="pheras">Pheras</option>
-                  <option value="reception">Reception</option>
-                </select>
-              </Field>
-              <Field label="Planned servings"><input type="number" className="input" value={f.plannedServings} onChange={e => upF("plannedServings", +e.target.value)} /></Field>
+              <QuantityStepper
+                label="Untouched surplus (kg)"
+                value={Number(outForm.actualSurplusKg) || 0}
+                step={2}
+                suggestions={[0, 5, 10, 20, 35]}
+                onChange={n => setOutForm({ ...outForm, actualSurplusKg: String(n) })}
+              />
+              <button
+                className="btn-primary"
+                onClick={() => recordFoodOutcome({
+                  eventId: outForm.eventId,
+                  mealType: f.mealType,
+                  cuisine: f.cuisine ?? "north_indian",
+                  eventType: f.eventType ?? "general",
+                  expectedAttendance: f.expectedAttendance ?? f.guests,
+                  actualRsvpCount: f.actualRsvpCount ?? Math.round(f.guests * f.rsvpRate),
+                  dishes: f.dishes,
+                  style: f.style,
+                  preparedKg: Number(outForm.preparedKg) || ml.plannedPrepKg || 100,
+                  actualSurplusKg: Math.max(0, Number(outForm.actualSurplusKg) || 0),
+                  notes: outForm.notes,
+                })}
+              >
+                Save untouched surplus
+              </button>
             </div>
 
             <div className="card space-y-3">
@@ -381,7 +443,7 @@ export default function Food() {
                 {preview.length === 0 && <p className="mt-2 text-sm">No matching partner yet. Import IFSA partners or check NGO mode.</p>}
                 {preview.map(m => (
                   <div key={m.ngo.id} className="card-inner mt-2">
-                    <p className="font-semibold">{m.ngo.name} <span className={m.ngo.verification === "verified" ? "tag-ver" : "tag-est"}>{m.ngo.verification === "demo" ? "demo (fictional)" : m.ngo.verification}</span></p>
+                    <p className="font-semibold">{m.ngo.name} <span className={m.ngo.verification === "verified" ? "tag-ver" : "tag-est"}>{m.ngo.verification === "demo" ? "sample listing" : m.ngo.verification}</span></p>
                     <p className="text-xs">{m.ngo.city} · up to {m.ngo.capacityKg} kg · {m.ngo.availableFrom}–{m.ngo.availableTo} · match {m.score}%</p>
                   </div>
                 ))}

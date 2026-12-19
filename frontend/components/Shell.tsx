@@ -8,7 +8,19 @@ import { useWedding } from "@/lib/store";
 import { answer } from "@shared";
 import { call, hasApi } from "@/lib/api";
 
-const NAV = [["/", "Home"], ["/wedding", "My Wedding"], ["/fireworks", "Celebrations"], ["/lighting", "Lighting"], ["/food", "Food"], ["/reminders", "Staff App"], ["/interventions", "New Riwaaz"], ["/scorecard", "Scorecard"], ["/ngo", "NGO mode"]];
+const NAV = [
+  ["/", "Home"],
+  ["/wedding", "My Wedding"],
+  ["/plastic", "Plastic Audit"],
+  ["/fireworks", "Celebrations"],
+  ["/lighting", "Lighting"],
+  ["/food", "Food"],
+  ["/interventions", "Swaps"],
+  ["/scorecard", "Impact"],
+  ["/certification", "Keepsake"],
+  ["/ngo", "NGO mode"],
+  ["/reminders", "Staff App"],
+];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "/";
@@ -40,11 +52,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex max-w-6xl items-center gap-4 overflow-x-auto px-4 py-2">
         <Link href="/" className="font-display text-xl text-sindoor shrink-0">EcoRiwaaz</Link>
         {NAV.map(([h, l]) => <Link key={h} href={h} className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${(path === "/" ? "/" : path.replace(/\/$/, "")) === h ? "bg-turmeric/60" : "hover:bg-peach"}`}>{l}</Link>)}
-        <span className="ml-auto shrink-0 text-xs rounded-full bg-peach px-2 py-1">{hasApi() ? "AWS connected" : "Demo mode (local)"}</span>
+        <span className="ml-auto shrink-0 text-xs rounded-full bg-peach px-2 py-1">{hasApi() ? "AWS connected" : "Local mode"}</span>
       </div>
     </nav>
     <motion.main key={path} initial={{ opacity: 0.92, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .15 }} className="mx-auto max-w-6xl px-4 py-8">{children}</motion.main>
-    <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-wine/70">Demo wedding and NGOs are fictional. Figures are estimates unless marked verified. Not an official environmental certification. <button className="underline" onClick={reset}>Reset demo data</button></footer>
+    <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-wine/70">Sample wedding details and partner entries are illustrative. Figures are estimates unless marked verified. <button className="underline" onClick={reset}>Reset sample data</button></footer>
 
     <div className="fixed bottom-4 left-4 z-40 flex flex-col gap-2" aria-live="polite">
       <AnimatePresence>{toasts.map(t => { const C = CHAR[t.who]; return (

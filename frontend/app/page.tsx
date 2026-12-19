@@ -3,10 +3,12 @@ import { Mandap } from "@/components/Mandap";
 import { Annapurna, Bijli, Dharti, Malli } from "@/components/Characters";
 
 const PILLARS = [
-  { C: Dharti, t: "Celebrate without unnecessary pollution", d: "Swap a fireworks session for an LED light show, dhol and a floral welcome, then see the difference.", href: "/fireworks" },
-  { C: Bijli, t: "Light up the moments that matter", d: "A floor plan that knows the timeline: mandap bright for the pheras, garden dim after the haldi.", href: "/lighting" },
-  { C: Annapurna, t: "Turn surplus food into meaningful meals", d: "Plan quantities, serve in batches, and hand safe leftovers to an NGO with every step recorded.", href: "/food" },
-  { C: Malli, t: "Create new traditions worth passing forward", d: "Add a Dharti Sankalp sapling ceremony and apply the changes you choose, nothing automatically.", href: "/interventions" },
+  { C: Dharti, t: "Simplify your plastic audit in 1–2 minutes", d: "Pick guest count, catering, water and decor style to estimate plastic, swap to reusables and invite suppliers.", href: "/plastic" },
+  { C: Dharti, t: "Celebrate without unnecessary pollution", d: "Mark fireworks as planned, avoided or replaced with an LED light show, dhol and floral welcome.", href: "/fireworks" },
+  { C: Bijli, t: "Light up the moments that matter", d: "Quick zone setup plus a floor plan that knows the timeline while keeping safety lighting locked ON.", href: "/lighting" },
+  { C: Annapurna, t: "Turn surplus food into meaningful meals", d: "Plan quantities, keep donation surplus separate from plate waste, and hand safe food to an NGO.", href: "/food" },
+  { C: Malli, t: "Explore sustainable alternatives", d: "Accept, reject or mark actions implemented with live projected vs verified impact tracking.", href: "/interventions" },
+  { C: Malli, t: "Green Mandap Keepsake", d: "Celebrate every thoughtful step with a cute printable keepsake card showing your estimated savings and QR link.", href: "/certification" },
 ];
 export default function Home() {
   return (<div className="space-y-16">
@@ -24,8 +26,8 @@ export default function Home() {
     </section>
     <section className="card text-center">
       <h2 className="h-invite">A wedding that gives back.</h2>
-      <p className="mx-auto mt-3 max-w-2xl">Fewer fireworks mean less smoke and noise for neighbours. Smarter lighting means less electricity. Right-sized menus and a food rescue partner mean surplus reaches people. EcoRiwaaz shows every number as an estimate until you record what actually happened.</p>
-      <p className="mt-3 text-sm text-wine/70">The sample wedding, its figures and the NGOs are illustrative demo data.</p>
+      <p className="mx-auto mt-3 max-w-2xl">Fewer fireworks mean softer skies and quieter nights for neighbours. Smarter lighting saves electricity. Right-sized menus and food rescue turn surplus into warm meals. Every small step counts — and EcoRiwaaz celebrates your progress warmly.</p>
+      <p className="mt-3 text-sm text-wine/70">Sample wedding numbers are editable starting points — customize them anytime for your celebration.</p>
     </section>
   </div>);
 }

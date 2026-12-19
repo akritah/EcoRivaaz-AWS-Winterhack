@@ -7,6 +7,7 @@ import { useWedding } from "@/lib/store";
 import { Counter, Field, Heading, inr } from "@/components/ui";
 import { Bijli } from "@/components/Characters";
 import { call, hasApi } from "@/lib/api";
+import { CollapsibleDetails, CopyEventBar, QuantityStepper } from "@/components/quick/QuickControls";
 
 const LEVELS: Level[] = ["off", "low", "medium", "high"];
 export default function Lighting() {
@@ -41,8 +42,92 @@ export default function Lighting() {
   const colour = (l: Level) => `rgba(239,141,50,${0.12 + LEVEL_FACTOR[l] * 0.75})`;
   const selZone = s.zones.find(z => z.id === sel);
 
+  const eventHours = (e?: typeof ev) => {
+    if (!e) return 4;
+    const [sh, sm] = e.start.split(":").map(Number), [eh, em] = e.end.split(":").map(Number);
+    let d = (eh * 60 + em) - (sh * 60 + sm); if (d < 0) d += 1440;
+    return Math.max(1, Math.round(d / 60));
+  };
+  const setQuickHours = (hrs: number) => {
+    if (!ev) return;
+    const [sh, sm] = ev.start.split(":").map(Number);
+    const totalMin = (sh * 60 + sm + hrs * 60) % 1440;
+    const end = `${String(Math.floor(totalMin / 60)).padStart(2, "0")}:${String(totalMin % 60).padStart(2, "0")}`;
+    set(p => ({ ...p, events: p.events.map(x => x.id === ev.id ? { ...x, end } : x) }));
+  };
+  const copyLightingFrom = (fromId: string) => {
+    if (!ev || fromId === ev.id) return;
+    set(p => ({ ...p, matrix: { ...p.matrix, [ev.id]: { ...(p.matrix[fromId] ?? {}) } } }));
+    say("Bijli", `Copied zone brightness levels from ${s.events.find(e => e.id === fromId)?.name ?? fromId}.`);
+  };
+  const quickSetFixture = (zid: string, fType: Fixture["type"], count: number) => {
+    const defaultWatts: Record<Fixture["type"], number> = { led: 20, decorative: 10, spotlight: 150, stage: 300, ambient: 15, outdoor: 40, safety: 20, emergency: 10 };
+    set(p => ({
+      ...p,
+      zones: p.zones.map(z => {
+        if (z.id !== zid) return z;
+        const idx = z.fixtures.findIndex(f => f.type === fType);
+        if (idx >= 0) return { ...z, fixtures: z.fixtures.map((f, i) => i === idx ? { ...f, count: Math.max(0, count) } : f) };
+        return { ...z, fixtures: [...z.fixtures, { id: `qf-${Date.now()}`, type: fType, count: Math.max(0, count), watts: defaultWatts[fType], dimmable: fType !== "emergency" && fType !== "safety", essential: fType === "safety" || fType === "emergency" }] };
+      }),
+    }));
+  };
+
   return (<div className="space-y-6">
-    <Heading title="Smart venue lighting" sub="A recommended schedule for venue staff. No lighting hardware is controlled; emergency and safety lights are never reduced." />
+    <Heading title="Smart venue lighting" sub="Quick zone setup with automatic kWh calculation. Safety and emergency lights are always locked ON." />
+
+    {/* Quick Setup Bar */}
+    <section className="card space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl text-sindoor">Quick lighting setup</h2>
+          <p className="text-xs text-wine/75">Pick function, operating hours, and adjust fixture counts — kWh updates automatically.</p>
+        </div>
+        <select aria-label="Event" className="input !w-auto" value={ev?.id} onChange={e => setEvId(e.target.value)}>{s.events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-semibold text-wine/80">Operating hours ({ev?.name}):</span>
+          {[2, 3, 4, 5, 6].map(h => (
+            <button key={h} onClick={() => setQuickHours(h)} className={`rounded-full px-3 py-1.5 font-semibold ${eventHours(ev) === h ? "bg-vermillion text-ivory" : "bg-peach text-wine hover:bg-turmeric/50"}`}>{h}h</button>
+          ))}
+        </div>
+        {ev && <CopyEventBar events={s.events} targetEventId={ev.id} label="Copy levels from" onCopy={copyLightingFrom} />}
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {s.zones.map(z => {
+          const primary = z.fixtures[0];
+          const curLevel = s.matrix[ev?.id]?.[z.id] ?? "low";
+          return (
+            <div key={z.id} className="card-inner space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="font-bold text-wine">{z.name}</p>
+                <span className="text-[11px] font-semibold text-sindoor">{zoneKw(z, "all").toFixed(1)} kW</span>
+              </div>
+              <div className="flex gap-1" role="radiogroup" aria-label={`${z.name} level`}>
+                {LEVELS.map(l => (
+                  <button key={l} role="radio" aria-checked={curLevel === l} onClick={() => setLevel(z.id, l)} className={`flex-1 rounded-lg border px-1 py-1.5 text-[11px] font-semibold ${curLevel === l ? "bg-marigold text-white border-marigold" : "bg-white border-gold/30"}`}>{l}</button>
+                ))}
+              </div>
+              {primary && (
+                <CollapsibleDetails title={`Fixtures (${primary.type}: ${primary.count})`}>
+                  <QuantityStepper
+                    label={`${primary.type} fixture count`}
+                    value={primary.count}
+                    step={5}
+                    onChange={n => quickSetFixture(z.id, primary.type, n)}
+                    suggestions={[0, 10, 20, 40, 60]}
+                  />
+                </CollapsibleDetails>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+
     <div className="flex flex-wrap items-center gap-3">
       <div role="tablist" className="flex rounded-full bg-peach p-1">{(["original", "optimised"] as const).map(m => <button key={m} role="tab" aria-selected={view === m} onClick={() => setView(m)} className={`rounded-full px-4 py-1 font-semibold ${view === m ? "bg-vermillion text-ivory" : ""}`}>{m === "original" ? "Original wedding plan" : "EcoRiwaaz optimised plan"}</button>)}</div>
       <select aria-label="Event" className="input !w-auto" value={ev?.id} onChange={e => setEvId(e.target.value)}>{s.events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select>

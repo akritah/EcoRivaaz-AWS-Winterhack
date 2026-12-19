@@ -5,6 +5,7 @@ import { planFood, portionsFromKg } from "./food";
 import { predictFoodSurplusMl } from "./foodMl";
 import { analyzePlateWaste } from "./plateWaste";
 import { generateWeddingReminders, isReminderOverdue } from "./reminders";
+import { summarizePlasticAudit } from "./plastic";
 
 export interface Category { key: string; label: string; projected: number; verified: number; note: string }
 export interface Scorecard {
@@ -43,6 +44,7 @@ export function scorecard(s: WeddingState): Scorecard {
   const pendingReminders = reminders.filter(r => r.status === "pending").length;
   const overdueReminders = reminders.filter(r => isReminderOverdue(r, now)).length;
   const fssaiSafetyCompleted = s.listings.filter(l => l.workflowVersion === "fssai" && l.declarationAccepted).length;
+  const plastic = summarizePlasticAudit(s.plasticAudit);
 
   const categories: Category[] = [
     { key: "celebration", label: "Celebration impact", projected: celebProjected, verified: celebVerified, note: "Verified once you confirm the alternative was performed" },
@@ -74,6 +76,12 @@ export function scorecard(s: WeddingState): Scorecard {
       overdueReminders,
       saplingsPlanned: saplings,
       saplingsPlantedWithEvidence: planted,
+      plasticTotalKgEst: plastic.estimatedPlasticKg,
+      plasticRecordedKg: plastic.recordedPlasticKg,
+      plasticVerifiedKg: plastic.verifiedPlasticKg,
+      plasticTotalKg: plastic.totalPlasticWeightKg,
+      plasticSavedKgEst: plastic.adoptedSavingsKg,
+      plasticItemCount: plastic.totalItems,
     },
   };
 }

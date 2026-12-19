@@ -93,7 +93,7 @@ export default function NgoDashboard() {
               <option value="verified">Verified partners</option>
               <option value="listed">Listed (IFSA directory)</option>
               <option value="availableNow">Currently available</option>
-              <option value="demo">Demo (fictional)</option>
+              <option value="demo">Sample entries</option>
             </select>
           </Field>
         </div>
@@ -104,12 +104,12 @@ export default function NgoDashboard() {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold text-sindoor">{p.name}</p>
                 <span className={p.verification === "verified" ? "tag-ver" : "tag-est"}>
-                  {p.verification === "demo" ? "Demo (fictional)" : p.verification === "listed" ? "Listed (IFSA)" : p.verification}
+                  {p.verification === "demo" ? "Sample entry" : p.verification === "listed" ? "Listed (IFSA)" : p.verification}
                 </span>
                 {p.availableNow && <span className="tag-ver">Currently available</span>}
               </div>
               <p className="text-xs">
-                Source: <b>{p.source === "ifsa_directory" ? "IFSA Directory" : p.source === "manual_verified" ? "Verified Record" : "Demo Data"}</b> ·
+                Source: <b>{p.source === "ifsa_directory" ? "IFSA Directory" : p.source === "manual_verified" ? "Verified Record" : "Sample Directory"}</b> ·
                 Areas: <b>{(p.serviceAreas ?? [p.city]).join(", ")}</b> ({p.serviceAreaKm} km)
               </p>
               <p className="text-xs">

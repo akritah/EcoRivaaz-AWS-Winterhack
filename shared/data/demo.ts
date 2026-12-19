@@ -1,9 +1,9 @@
 import { WeddingState, Ngo, Zone, WeddingEvent, LightingMatrix } from "../types";
 
 export const DEMO_NGOS: Ngo[] = [
-  { id: "ngo-demo-1", name: "DEMO: Anna Seva Trust", city: "Noida", serviceAreaKm: 25, accepts: ["veg"], capacityKg: 120, availableFrom: "20:00", availableTo: "23:59", contact: "demo-only@example.org", verification: "demo" },
-  { id: "ngo-demo-2", name: "DEMO: Bhojan Setu Foundation", city: "Noida", serviceAreaKm: 40, accepts: ["veg", "nonveg"], capacityKg: 200, availableFrom: "18:00", availableTo: "23:30", contact: "demo-only2@example.org", verification: "demo" },
-  { id: "ngo-demo-3", name: "DEMO: Pet Bharo Collective", city: "Delhi", serviceAreaKm: 20, accepts: ["veg"], capacityKg: 60, availableFrom: "21:00", availableTo: "23:59", contact: "demo-only3@example.org", verification: "demo" },
+  { id: "ngo-sample-1", name: "Anna Seva Trust", city: "Noida", serviceAreaKm: 25, accepts: ["veg"], capacityKg: 120, availableFrom: "20:00", availableTo: "23:59", contact: "contact@annasevatrust.example.org", verification: "demo" },
+  { id: "ngo-sample-2", name: "Bhojan Setu Foundation", city: "Noida", serviceAreaKm: 40, accepts: ["veg", "nonveg"], capacityKg: 200, availableFrom: "18:00", availableTo: "23:30", contact: "contact@bhojansetu.example.org", verification: "demo" },
+  { id: "ngo-sample-3", name: "Pet Bharo Collective", city: "Delhi", serviceAreaKm: 20, accepts: ["veg"], capacityKg: 60, availableFrom: "21:00", availableTo: "23:59", contact: "contact@petbharo.example.org", verification: "demo" },
 ];
 
 const fx = (id: string, type: any, count: number, watts: number, dimmable: boolean, essential: boolean) => ({ id, type, count, watts, dimmable, essential });
@@ -36,7 +36,7 @@ export const DEMO_MATRIX: LightingMatrix = {
 };
 
 export const DEMO_STATE: WeddingState = {
-  wedding: { id: "demo-wedding", coupleNames: "Aanya & Kabir (fictional)", name: "Aanya & Kabir's Wedding", city: "Noida", venue: "Demo Banquet Lawns", date: "2027-02-14", guests: 500, days: 2, setting: "mixed", areaSqm: 6000, zonesCount: 7 },
+  wedding: { id: "aanya-kabir-wedding", coupleNames: "Aanya & Kabir", name: "Aanya & Kabir's Wedding", city: "Noida", venue: "Heritage Banquet Lawns", date: "2027-02-14", guests: 500, days: 2, setting: "mixed", areaSqm: 6000, zonesCount: 7 },
   events: DEMO_EVENTS, zones: DEMO_ZONES, matrix: DEMO_MATRIX, lightingMode: "original",
   fireworks: [
     { id: "fw1", eventId: "sangeet", category: "aerial_shells", sessions: 1, minutesPerSession: 10, quantity: 60, outdoor: true },

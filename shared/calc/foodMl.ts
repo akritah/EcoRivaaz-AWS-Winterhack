@@ -278,13 +278,13 @@ export function predictFoodSurplusMl(
     {
       factor: "Training data basis",
       impact: realRows.length === 0
-        ? "0 real events recorded — using transparent baseline + labelled synthetic demo priors"
+        ? "0 real events recorded — using baseline + illustrative reference priors"
         : `${realRows.length} recorded event(s) calibrating the 16-tree Random Forest`,
     },
   ];
 
   const uncertaintyNote = insufficientRealData
-    ? "Insufficient real event data (<5 recorded events). Showing a transparent baseline blended with synthetic demo priors — record actual leftovers after each meal to calibrate."
+    ? "Using a helpful baseline blended with illustrative reference priors until you record a few meals."
     : `Random Forest Regressor calibrated with ${realRows.length} recorded post-event outcome(s). Interval reflects 16-tree ensemble variance.`;
 
   return {
@@ -316,9 +316,9 @@ export function predictFoodSurplusMl(
         realTrainingSamples: realRows.length,
       },
       units: "kg cooked food",
-      source: insufficientRealData ? "Transparent baseline + synthetic demo priors (NOT real-world accuracy)" : "Recorded wedding food outcomes + Random Forest Regressor",
+      source: insufficientRealData ? "Baseline + illustrative reference priors (estimate)" : "Recorded wedding food outcomes + Random Forest Regressor",
       geography: "India",
-      assumptions: [FOOD.source, "Synthetic demo priors are illustrative only and never represent measured venue accuracy"],
+      assumptions: [FOOD.source, "Reference priors are illustrative starting points until real event logs are saved"],
       limitations: [uncertaintyNote, "Predicted surplus is never counted as rescued food until an NGO records handover"],
       calculatedAt: now.toISOString(),
       status: "estimate",
