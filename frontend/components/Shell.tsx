@@ -52,7 +52,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex max-w-6xl items-center gap-4 overflow-x-auto px-4 py-2">
         <Link href="/" className="flex items-center gap-2 shrink-0 group">
           <img
-            src="/images/logo.svg"
+            src="/images/logo.png"
             alt="EcoRiwaaz logo"
             className="h-8 w-8 rounded-full border border-gold/50 object-cover shadow-sm"
           />
