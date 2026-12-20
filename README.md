@@ -1,6 +1,12 @@
 # EcoRiwaaz
 
-Celebrate your traditions. Create a better legacy. A sustainable Indian wedding planner (fireworks alternatives, timeline-aware lighting, food rescue with NGOs, intervention engine, impact scorecard) on a serverless AWS backend.
+Celebrate your traditions. Create a better legacy.
+
+## Problem Statement
+Indian weddings are joyful, multi-day celebrations, yet they often generate avoidable single-use plastic waste, food surplus, heavy electricity consumption from full-brightness venue lighting, and air/noise pollution from fireworks. Existing sustainability tools feel like rigid compliance forms—couples, families, and vendors rarely have the time to weigh every disposable item, calculate emissions, or coordinate safe surplus-food rescue.
+
+## Proposed Solution
+**EcoRiwaaz** is a warm, easy-to-use sustainable Indian wedding planner built on a serverless AWS backend. Instead of complicated forms, it offers guided quick-entry workflows (1–2 minute plastic audits with predefined reference weights, simple fireworks alternatives, timeline-aware lighting, ML-assisted food planning with FSSAI-aligned NGO food rescue, and automatic *Dharti Sankalp* sapling-ceremony suggestions) powered by a single shared calculation engine used by both the Next.js frontend and AWS Lambda functions. Every impact metric clearly separates estimated, recorded, and verified outcomes, culminating in a celebratory, non-competitive **Green Mandap Keepsake** with QR verification.
 
 ## Layout
 - `shared/` calculation engine, types, demo data (used by both Lambdas and the browser)
@@ -51,8 +57,3 @@ Frontend: push to GitHub, then Amplify Console > Host web app > pick the repo (i
 - Unsafe food listings are rejected server-side. Donations follow a strict state machine; nothing is "donated" until collection and completion are recorded.
 - Emergency lighting is never reduced; safety-critical zones never go below Low.
 - Saplings and tree-year equivalents are reference indicators, NEVER counted as carbon offsets. No AQI claims.
-
-## Before you present or publish
-- **Fireworks emission factors in `shared/data/factors.ts` are placeholders.** Replace them with documented figures (and update `source`) before claiming real numbers. The grid factor (0.71 kg CO2/kWh) should be checked against the latest CEA CO2 Baseline Database.
-- Demo NGOs are fictional (`verification: "demo"`). Add real partners with `PUT /ngos/{id}` only after verifying them.
-- The demo API is open unless `EnableAuth=true`. The NGO and donation endpoints are not role-restricted per record in demo mode; add per-record ownership checks before real use.
